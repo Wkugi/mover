@@ -84,6 +84,21 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-item
   border-radius: 12px; background: #000; color: #fff; }
 #status { margin: 12px 12px 0; text-align: center; min-height: 1.45em; }
 
+/* Eigenes Foto: Jeder Stein zeigt seinen Teil des Bildes */
+.foto .stein::before { inset: 0; background: var(--foto) no-repeat;
+  background-size: calc(var(--n) * 100%) calc(var(--n) * 100%);
+  background-position: calc(var(--zx) * 100% / (var(--n) - 1)) calc(var(--zy) * 100% / (var(--n) - 1));
+  box-shadow: inset 0 0 0 1.5px #fff; }
+.foto .stein.richtig::before { box-shadow: inset 0 0 0 1.5px #fff, inset 0 0 0 5px var(--stein); }
+.foto .stein.tipp::before { box-shadow: inset 0 0 0 7px var(--tipp); }
+.foto .stein span { position: absolute; left: 6%; top: 6%; min-width: 1.6em; padding: .2em .25em;
+  background: #000; border-radius: 3px; text-align: center; font-weight: 400;
+  font-size: max(12px, calc(var(--seite) * .17 / var(--n))); }
+.ohnezahlen .stein span { display: none; }
+#vorlagebild { position: absolute; inset: 12px; padding: 0; border: 0;
+  background: var(--foto) center / 100% 100%; }
+#knoepfe.vier button { width: min(112px, 24vw); font-size: 14px; }
+
 /* Dialoge */
 dialog { border: 0; border-radius: 14px; padding: 22px; width: min(480px, calc(100vw - 28px));
   max-height: calc(100vh - 40px); overflow: auto; color: #000; overscroll-behavior: contain; }
@@ -103,6 +118,12 @@ legend { padding: 0; margin-bottom: 6px; }
 .zeile input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(--richtig); }
 .zeile.spalte { flex-direction: column; align-items: stretch; gap: 4px; }
 .zeile input[type=range] { width: 100%; height: 34px; margin: 0; accent-color: var(--richtig); }
+
+#motiv button { min-width: 74px; }
+#motiv button[aria-pressed=true] { background: #000; color: #fff; border-color: #000; }
+#d-foto { width: min(440px, calc(100vw - 28px), calc(100vh - 210px)); min-width: 270px; }
+#f-bild { display: block; width: 100%; height: auto; touch-action: none; cursor: move; }
+.reihe { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* Hilfe */
 #d-hilfe { width: min(920px, calc(100vw - 28px)); padding: 0; }
@@ -134,11 +155,13 @@ legend { padding: 0; margin-bottom: 6px; }
   body { font-size: 16px; }
   .kopf { padding: 0 7px; }
   #knoepfe button { width: 104px; }
+  #knoepfe.vier button { width: 24vw; font-size: 13px; }
 }
 @media (max-width: 350px) {
   header { font-size: 14px; }
   .kopf { padding: 0 5px; gap: 5px; }
   #zuege { margin-left: 0; }
+  #knoepfe.vier button { font-size: 11.5px; }
 }
 /* Handy im Querformat: Knöpfe neben das Brett */
 @media (orientation: landscape) and (max-height: 540px) {
@@ -147,6 +170,8 @@ legend { padding: 0; margin-bottom: 6px; }
   @supports (height: 100dvh) { #rahmen { --seite: min(100dvh - 100px, 55vw); } }
   #fuss { width: 250px; }
   #knoepfe button { width: 84px; font-size: 13px; }
+  #knoepfe.vier { flex-wrap: wrap; justify-content: center; gap: 8px 0; }
+  #knoepfe.vier button { width: 110px; font-size: 13px; }
 }
 @media (hover: none) { .tasten { display: none; } }
 @media (prefers-reduced-motion: reduce) { .stein { transition: none; } }

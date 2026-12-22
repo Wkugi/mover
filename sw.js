@@ -1,9 +1,9 @@
 /* Macht die App offline nutzbar. VERSION setzt web_erstellen.py. */
 "use strict";
-const VERSION = "2ef52cd632";
+const VERSION = "7c4159baa9";
 const VORSATZ = "mover-";       // andere Apps desselben Kontos nicht anfassen
 const CACHE = VORSATZ + VERSION;
-const DATEIEN = ["./", "index.html", "stil.css", "spiel.js", "loeser.js", "strategien.js", "app.js",
+const DATEIEN = ["./", "index.html", "stil.css", "spiel.js", "loeser.js", "strategien.js", "foto.js", "app.js",
   "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "Loesungsstrategien.pdf"];
 
 self.addEventListener("install", (e) => {

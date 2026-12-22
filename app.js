@@ -18,10 +18,14 @@ function lade(name) {
   try { return JSON.parse(localStorage.getItem("mover." + name)); } catch (e) { return null; }
 }
 function speichere(name, wert) {
-  try { localStorage.setItem("mover." + name, JSON.stringify(wert)); } catch (e) { /* geht auch ohne */ }
+  try {
+    localStorage.setItem("mover." + name, JSON.stringify(wert));
+    return true;
+  } catch (e) { return false; }     // Spielen geht auch ohne
 }
 
-const opt = { groesse: 4, farbe: "Violett", richtige: false, animation: true, tempo: 4 };
+const opt = { groesse: 4, farbe: "Violett", richtige: false, animation: true, tempo: 4,
+  motiv: "Zahlen", zahlenImFoto: true };
 const gespeichert = lade("einstellungen") || {};
 for (const k of Object.keys(opt)) if (typeof gespeichert[k] === typeof opt[k]) opt[k] = gespeichert[k];
 if (!GROESSEN.includes(opt.groesse)) opt.groesse = 4;
@@ -47,7 +51,11 @@ class Brettansicht {
       this.e.style.setProperty("--n", n);
       for (let z = 1; z < n * n; z++) {
         const d = document.createElement("div");
-        d.textContent = z;
+        const zahl = document.createElement("span");
+        zahl.textContent = z;
+        d.append(zahl);
+        d.style.setProperty("--zx", (z - 1) % n);       // Platz im Foto
+        d.style.setProperty("--zy", Math.floor((z - 1) / n));
         this.e.append(d);
         this.steine.set(z, d);
       }
@@ -74,8 +82,10 @@ const ansicht = new Brettansicht($("brett"));
 let spiel, zustand;         // zustand: spiel, pause, vorspielen, geloest
 let zeit = 0, uhrSeit = null;
 let mitHilfe = false, plan = [], tippStein = null, meldung = "";
+let fotoUrl = null, vorlage = false;
 let abbruch = null, schrittUhr = null, griff = null;
 
+const mitFoto = () => opt.motiv === "Foto" && fotoUrl !== null;
 const laufzeit = () => zeit + (uhrSeit === null ? 0 : performance.now() - uhrSeit);
 function uhrStart() { if (uhrSeit === null) uhrSeit = performance.now(); }
 function uhrStopp() { zeit = laufzeit(); uhrSeit = null; }
@@ -90,7 +100,7 @@ function partieBeginnt() {
   clearTimeout(schrittUhr);
   zustand = "spiel";
   zeit = 0; uhrSeit = null;
-  mitHilfe = false; plan = []; tippStein = null; meldung = ""; griff = null;
+  mitHilfe = false; plan = []; tippStein = null; meldung = ""; griff = null; vorlage = false;
   zeichne(true);
   merke();
 }
@@ -123,6 +133,7 @@ function ziehe(pos) {
   if (!steine.length) return;
   sucheBeenden();
   spiel.schiebe(pos);
+  vorlage = false;
   // Vorausberechnete Lösung behalten, solange ihr gefolgt wird
   if (steine.length === 1 && plan[0] === steine[0]) plan.shift();
   else plan = [];
@@ -195,7 +206,8 @@ function tipp() {
   mitPlan(() => {
     mitHilfe = true;
     tippStein = plan[0];
-    meldung = `Schiebe die ${tippStein}` + (plan.length > 1 ? ` (noch ${zugtext(plan.length)})` : "");
+    vorlage = false;
+    meldung = "Schiebe " + (mitFoto() && !opt.zahlenImFoto ? "den markierten Stein" : `die ${tippStein}`) + (plan.length > 1 ? ` (noch ${zugtext(plan.length)})` : "");
     zeichne();
     merke();
   });
@@ -243,6 +255,13 @@ function zeichne(sofort) {
   $("brett").style.setProperty("--dauer", dauer + "ms");
   ansicht.zeige(spiel.brett, spiel.n, (z, p) =>
     (markieren && z === p + 1 ? "richtig " : "") + (z === tippStein ? "tipp" : ""), sofort);
+  const foto = mitFoto();
+  $("brett").classList.toggle("foto", foto);
+  $("brett").classList.toggle("ohnezahlen", foto && !opt.zahlenImFoto);
+  $("vorlagebild").hidden = !foto || !(vorlage || zustand === "geloest") || zustand === "pause";
+  $("vorlageknopf").hidden = !foto;
+  $("vorlageknopf").disabled = zustand !== "spiel";
+  $("knoepfe").classList.toggle("vier", foto);
   $("uhr").textContent = uhrzeit(laufzeit());
   $("zuege").textContent = `Züge: ${spiel.zuege}`;
   $("pausebild").hidden = zustand !== "pause";
@@ -275,7 +294,7 @@ setInterval(() => { if (uhrSeit !== null) $("uhr").textContent = uhrzeit(laufzei
 const brettEl = $("brett");
 
 brettEl.addEventListener("pointerdown", (e) => {
-  if (zustand !== "spiel" || griff || !e.isPrimary || e.button > 0) return;
+  if (zustand !== "spiel" || vorlage || griff || !e.isPrimary || e.button > 0) return;
   const r = brettEl.getBoundingClientRect(), n = spiel.n, feld = r.width / n;
   const s = Math.floor((e.clientX - r.left) / feld), z = Math.floor((e.clientY - r.top) / feld);
   if (s < 0 || z < 0 || s >= n || z >= n) return;
@@ -332,6 +351,7 @@ function oeffne(id) {
 
 document.querySelectorAll("dialog").forEach((d) => {
   d.addEventListener("close", () => {
+    if (document.querySelector("dialog[open]")) return;     // darunter ist noch einer offen
     if (uhrLief && zustand === "spiel") uhrStart();
     uhrLief = false;
     if (d.id === "d-hilfe") hilfeAnhalten();
@@ -361,6 +381,8 @@ function zeigeEinstellungen() {
   document.querySelectorAll("#farben button").forEach((b) =>
     b.setAttribute("aria-pressed", b.dataset.farbe === opt.farbe));
   $("o-richtig").checked = opt.richtige;
+  $("o-zahlen").checked = opt.zahlenImFoto;
+  zeigeMotiv();
   $("o-animation").checked = opt.animation;
   $("o-tempo").value = opt.tempo;
   $("tempowert").textContent = opt.tempo;
@@ -389,6 +411,46 @@ for (const [name, [farbe]] of Object.entries(FARBEN)) {
   $("farben").append(b);
 }
 $("o-richtig").addEventListener("change", (e) => setzeOption("richtige", e.target.checked));
+$("o-zahlen").addEventListener("change", (e) => setzeOption("zahlenImFoto", e.target.checked));
+
+function zeigeMotiv() {
+  document.querySelectorAll("[data-motiv]").forEach((b) =>
+    b.setAttribute("aria-pressed", (b.dataset.motiv === "Foto") === mitFoto()));
+}
+
+function setzeFoto(datenUrl) {
+  // Als Blob-Adresse einbinden, damit nicht jeder Stein das ganze Bild im Stil trägt
+  const [kopf, inhalt] = datenUrl.split(",");
+  const bytes = Uint8Array.from(atob(inhalt), (c) => c.charCodeAt(0));
+  if (fotoUrl) URL.revokeObjectURL(fotoUrl);
+  fotoUrl = URL.createObjectURL(new Blob([bytes], { type: kopf.slice(5).split(";")[0] }));
+  document.documentElement.style.setProperty("--foto", `url("${fotoUrl}")`);
+}
+
+function fotoUebernehmen(datenUrl) {
+  setzeFoto(datenUrl);
+  setzeOption("motiv", "Foto");
+  zeigeMotiv();
+  if (!speichere("foto", datenUrl)) {
+    alert("Der Speicher des Browsers ist voll. Das Foto gilt nur, bis du die App schließt.");
+  }
+}
+
+document.querySelectorAll("[data-motiv]").forEach((b) => b.addEventListener("click", () => {
+  if (b.dataset.motiv === "Foto" && !fotoUrl) { waehleFoto(); return; }
+  vorlage = false;
+  setzeOption("motiv", b.dataset.motiv);
+  zeigeMotiv();
+}));
+$("fotoneu").addEventListener("click", () => waehleFoto());
+
+function vorlageZeigen() {
+  if (zustand !== "spiel" || !mitFoto() || griff) return;
+  vorlage = !vorlage;
+  zeichne();
+}
+$("vorlagebild").addEventListener("click", vorlageZeigen);
+
 $("o-animation").addEventListener("change", (e) => setzeOption("animation", e.target.checked));
 $("o-tempo").addEventListener("input", (e) => {
   $("tempowert").textContent = e.target.value;
@@ -495,6 +557,8 @@ const AKTIONEN = {
   info: () => oeffne("d-info"),
   bestwerte: zeigeBestwerte,
   einstellungen: zeigeEinstellungen,
+  foto: () => waehleFoto(),
+  vorlage: vorlageZeigen,
 };
 
 function menue(offen) {
@@ -533,7 +597,7 @@ document.addEventListener("keydown", (e) => {
     if (z >= 0 && z < n && s >= 0 && s < n) ziehe(z * n + s);
     return;
   }
-  const taste = { t: tipp, n: AKTIONEN.neu, p: pause, F1: AKTIONEN.hilfe, Backspace: rueckgaengig }[
+  const taste = { t: tipp, n: AKTIONEN.neu, p: pause, v: vorlageZeigen, F1: AKTIONEN.hilfe, Backspace: rueckgaengig }[
     e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (taste) { e.preventDefault(); taste(); }
 });
@@ -550,6 +614,10 @@ document.addEventListener("visibilitychange", () => {
 });
 
 faerbe();
+try {
+  const foto = lade("foto");
+  if (typeof foto === "string" && foto.startsWith("data:image/")) setzeFoto(foto);
+} catch (e) { /* beschädigt: weiter mit Zahlen */ }
 if (!setzeFort()) neuesSpiel();
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

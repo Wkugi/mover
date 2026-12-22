@@ -37,6 +37,7 @@
       <button data-groesse="5">5 × 5</button>
     </div>
     <button data-aktion="hilfe">Lösungsstrategien</button>
+    <button data-aktion="foto">Eigenes Foto wählen</button>
     <button data-aktion="bestwerte">Bestwerte</button>
     <button data-aktion="einstellungen">Einstellungen</button>
     <button data-aktion="info">Info</button>
@@ -46,6 +47,7 @@
 <main>
   <div id="rahmen" class="rahmen">
     <div id="brett" class="brett"></div>
+    <button id="vorlagebild" aria-label="Vorlage schließen" hidden></button>
     <button id="pausebild" hidden><strong>Pause</strong>Zum Weiterspielen antippen</button>
   </div>
   <section id="fuss">
@@ -53,6 +55,7 @@
       <button data-aktion="reset"><i><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 8-8M15 0.8 11.5 4 15 7.2"/></svg></i>Zurücksetzen</button>
       <button data-aktion="undo" id="undoknopf"><i><svg viewBox="0 0 24 24"><path d="M9 4 4 9l5 5M4 9h11a5 5 0 0 1 0 10H9"/></svg></i>Rückgängig</button>
       <button data-aktion="tipp" id="tippknopf"><i><svg viewBox="0 0 24 24"><path class="birne" d="M9 17c0-3-3.5-4-3.5-8.5a6.5 6.5 0 0 1 13 0C18.5 13 15 14 15 17z"/><path d="M9 20h6M10.5 23h3"/></svg></i>Tipp</button>
+      <button data-aktion="vorlage" id="vorlageknopf" hidden><i><svg viewBox="0 0 24 24"><path d="M2 4h20v16H2zM4 18l6-7 5 5 2-2 4 4"/><circle cx="16.5" cy="9" r="1.5"/></svg></i>Vorlage</button>
     </div>
     <button id="neuknopf" data-aktion="neu" hidden>Neues Spiel</button>
     <p id="status" aria-live="polite"></p>
@@ -64,8 +67,9 @@
   <p>Bringe die Zahlen der Reihe nach in Ordnung. Die Lücke liegt am Ende rechts unten.</p>
   <p>Tippe auf einen Stein in der Zeile oder Spalte der Lücke, oder ziehe ihn. Steine dazwischen rutschen mit; jeder Stein zählt als ein Zug.</p>
   <p>Die Uhr startet mit dem ersten Zug.</p>
+  <p><strong>Eigenes Foto:</strong> In den Einstellungen wählst du ein Foto statt der Zahlen. Es bleibt auf diesem Gerät und wird nirgends hochgeladen.</p>
   <p><strong>Tipp:</strong> Einmal antippen zeigt den nächsten Stein, nochmals antippen schiebt ihn. Partien mit Tipp oder Lösen zählen nicht für die Bestwerte.</p>
-  <p class="tasten"><strong>Tasten am PC:</strong> Pfeile schieben, Strg+Z rückgängig, T Tipp, N neues Spiel, P Pause, Esc hält das Vorspielen an.</p>
+  <p class="tasten"><strong>Tasten am PC:</strong> Pfeile schieben, Strg+Z rückgängig, T Tipp, N neues Spiel, P Pause, V Vorlage, Esc hält das Vorspielen an.</p>
   <form method="dialog"><button class="haupt">Schließen</button></form>
 </dialog>
 
@@ -79,13 +83,28 @@
 <dialog id="d-einstellungen">
   <h2>Einstellungen</h2>
   <fieldset id="farben"><legend>Farbe</legend></fieldset>
-  <label class="zeile"><input type="checkbox" id="o-richtig"> Richtig liegende Steine dunkler zeigen</label>
+  <fieldset id="motiv"><legend>Motiv</legend>
+    <button type="button" data-motiv="Zahlen">Zahlen</button>
+    <button type="button" data-motiv="Foto">Foto</button>
+    <button type="button" id="fotoneu">Foto wählen …</button>
+  </fieldset>
+  <label class="zeile"><input type="checkbox" id="o-zahlen"> Kleine Zahlen im Foto zeigen</label>
+  <label class="zeile"><input type="checkbox" id="o-richtig"> Richtig liegende Steine markieren</label>
   <label class="zeile"><input type="checkbox" id="o-animation"> Steine gleiten lassen</label>
   <label class="zeile spalte"><span>Tempo beim Lösen: <output id="tempowert"></output> Züge/s</span>
     <input type="range" id="o-tempo" min="1" max="20"></label>
   <button id="bestloeschen">Bestwerte löschen</button>
   <form method="dialog"><button class="haupt">Schließen</button></form>
 </dialog>
+
+<dialog id="d-foto">
+  <h2>Ausschnitt wählen</h2>
+  <canvas id="f-bild" width="720" height="720"></canvas>
+  <label class="zeile spalte"><span>Foto verschieben und vergrößern</span>
+    <input type="range" id="f-zoom" min="1" max="5" step="0.01" value="1"></label>
+  <div class="reihe"><button type="button" id="f-ab">Abbrechen</button><button type="button" id="f-ok" class="haupt">Übernehmen</button></div>
+</dialog>
+<input type="file" id="fotodatei" accept="image/*" hidden>
 
 <dialog id="d-hilfe">
   <div class="hilfekopf">
@@ -113,5 +132,6 @@
 <script src="loeser.js"></script>
 <script src="strategien.js"></script>
 <script src="app.js"></script>
+<script src="foto.js"></script>
 </body>
 </html>
